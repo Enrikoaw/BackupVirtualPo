@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Wedding Photobooth & Voice Greeting</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@400;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                        serif: ['Cinzel', 'serif'],
+                        cursive: ['Alex Brush', 'cursive'],
+                    },
+                    colors: {
+                        accent: '#C9A227', // Gold Accent
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animasi Kustom untuk Recording Pulse */
+        @keyframes custom-pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(1.2); }
+        }
+        .animate-pulse-custom {
+            animation: custom-pulse 1.5s infinite ease-in-out;
+        }
+        /* Custom scrollbar untuk kemudahan scroll mobile */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #047857;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="bg-stone-100 text-stone-800 antialiased selection:bg-emerald-200">
+
+    <!-- Container Utama (Mobile-First Layout) -->
+    <div class="max-w-md mx-auto min-h-screen flex flex-col justify-between bg-stone-50 shadow-2xl border-x border-stone-200/50 relative pb-8">
+        
+        <!-- HEADER STICKY -->
+        <header class="sticky top-0 z-40 backdrop-blur-md bg-white/80 border-b border-stone-200 px-6 py-4 transition-all duration-300">
+            <div class="text-center">
+                <p class="text-[10px] tracking-[0.25em] text-stone-500 font-semibold mb-1" id="wedding-title-header">THE ENGAGEMENT OF</p>
+                <h1 class="font-serif text-xl font-bold tracking-wider text-emerald-800" id="wedding-names-header">ENRIKO & RIZKY</h1>
+                <div class="w-16 h-[1px] bg-accent/60 mx-auto my-2"></div>
+                <p class="font-serif text-[9px] tracking-[0.2em] text-accent font-semibold uppercase">Virtual Photobooth & Voice Greeting</p>
+            </div>
+        </header>
+
+        <!-- KONTEN UTAMA -->
+        <main class="flex-grow px-4 py-6 space-y-8">
+            
+            <!-- SECTION PHOTOBOOTH -->
+            <section class="space-y-4">
+                <div class="flex items-center justify-between px-1">
+                    <span class="flex items-center gap-1.5 text-xs font-semibold text-stone-600 uppercase tracking-wider">
+                        <i data-lucide="camera" class="w-4 h-4 text-emerald-700"></i>
+                        Live Photobooth
+                    </span>
+                    <span class="text-[11px] text-stone-400 font-medium" id="wedding-date-tag">18 Juli 2026</span>
+                </div>
+
+                <!-- PHOTOBOOTH BOX (1:1 Aspect Ratio) -->
+                <div class="relative aspect-square w-full bg-stone-900 rounded-3xl overflow-hidden border-8 border-white shadow-xl group transition-all duration-300">
+                    
+                    <!-- Kamera Feed (Layer 1) -->
+                    <video id="cameraFeed" autoplay playsinline class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 transform scale-x-[-1]"></video>
+                    
+                    <!-- Overlay Frame Pernikahan (Layer 2) -->
+                    <img id="frameOverlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none z-10 transition-opacity duration-300" alt="Wedding Frame">
+
+                    <!-- Grid Guide Safe Area (Layer 3) -->
+                    <div id="gridGuide" class="absolute inset-0 border-2 border-dashed border-emerald-500/40 m-[16%] pointer-events-none z-20 flex flex-col justify-between p-2 rounded-lg transition-all duration-300">
+                        <div class="flex justify-between text-[8px] text-emerald-500/60 font-mono"><span>LT</span><span>RT</span></div>
+                        <div class="flex justify-between text-[8px] text-emerald-500/60 font-mono"><span>LB</span><span>RB</span></div>
+                    </div>
+
+                    <!-- Teks Overlay Live di Kamera -->
+                    <div class="absolute bottom-4 left-0 right-0 text-center z-20 pointer-events-none drop-shadow-md px-4">
+                        <p class="text-[8px] tracking-widest text-stone-700/80 uppercase font-bold" id="overlayTitle">THE ENGAGEMENT OF</p>
+                        <p class="font-cursive text-2xl text-emerald-950 font-bold -mt-0.5" id="overlayNames">Enriko & Rizky</p>
+                        <p class="text-[8px] tracking-widest text-stone-600/70 font-semibold" id="overlayDate">18 Juli 2026</p>
+                    </div>
+
+                    <!-- Fallback UI saat Kamera Mati / Belum Diizinkan -->
+                    <div id="cameraFallback" class="absolute inset-0 bg-stone-950 flex flex-col items-center justify-center text-center p-6 z-30 transition-opacity duration-300">
+                        <div class="w-16 h-16 bg-stone-900 rounded-full flex items-center justify-center mb-4 border border-stone-800">
+                            <i data-lucide="video-off" class="w-8 h-8 text-stone-500"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-stone-300 mb-1">Kamera Tidak Aktif</p>
+                        <p class="text-xs text-stone-500 max-w-[200px] mb-4">Mohon izinkan akses kamera depan untuk dapat menggunakan photobooth.</p>
+                        <button id="btnRetryCamera" class="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-full text-xs font-semibold tracking-wide transition-all duration-200 flex items-center gap-2 shadow-lg shadow-emerald-900/20 active:scale-95">
+                            <i data-lucide="aperture" class="w-4 h-4"></i>
+                            Aktifkan Kamera
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KONTROL KAMERA -->
+                <div class="flex items-center justify-between px-8 py-2">
+                    <!-- Tombol Toggle Grid -->
+                    <button id="btnToggleGrid" class="w-11 h-11 bg-white hover:bg-stone-50 border border-stone-200/80 rounded-full flex items-center justify-center shadow-sm text-stone-600 transition-all duration-200 active:scale-95" title="Toggle Grid Safe Area">
+                        <i data-lucide="grid-3x3" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Tombol Jepret Utama -->
+                    <button id="btnCapture" class="w-16 h-16 bg-emerald-700 hover:bg-emerald-800 border-4 border-white text-white rounded-full flex items-center justify-center shadow-lg hover:shadow-emerald-700/30 transition-all duration-300 hover:scale-105 active:scale-95" title="Ambil Foto">
+                        <i data-lucide="camera" class="w-7 h-7"></i>
+                    </button>
+
+                    <!-- Tombol Mirror Toggle -->
+                    <button id="btnToggleMirror" class="w-11 h-11 bg-white hover:bg-stone-50 border border-stone-200/80 rounded-full flex items-center justify-center shadow-sm text-stone-600 transition-all duration-200 active:scale-95" title="Mirror Kamera">
+                        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- SECTION VOICE GREETING -->
+            <section class="bg-white rounded-3xl p-5 border border-stone-200/60 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                    <span class="flex items-center gap-1.5 text-xs font-semibold text-stone-600 uppercase tracking-wider">
+                        <i data-lucide="mic" class="w-4 h-4 text-emerald-700"></i>
+                        Kirim Ucapan Suara
+                    </span>
+                    
+                    <!-- Recorder Status Indicator -->
+                    <div class="flex items-center gap-2">
+                        <span id="recordStatusText" class="text-[10px] text-stone-400 font-medium uppercase tracking-wider">Mati</span>
+                        <div id="recordIndicator" class="w-2.5 h-2.5 rounded-full bg-stone-300 transition-colors duration-300"></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center py-4 space-y-4">
+                    <!-- Timer Rekaman -->
+                    <div id="recordTimer" class="font-mono text-3xl font-light text-stone-800 tracking-widest">00:00</div>
+
+                    <!-- Audio Player (Tampil setelah selesai rekam) -->
+                    <div id="audioPlaybackContainer" class="w-full hidden transition-all duration-300">
+                        <audio id="audioPlayback" controls class="w-full h-10 accent-emerald-700"></audio>
+                    </div>
+
+                    <!-- Kontrol Rekaman -->
+                    <div class="flex items-center gap-3 w-full">
+                        <!-- Tombol Rekam / Stop -->
+                        <button id="btnRecord" class="flex-grow py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-2xl text-xs font-semibold tracking-wider transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 shadow-md">
+                            <i id="recordIcon" data-lucide="mic" class="w-4 h-4 text-accent"></i>
+                            <span id="recordBtnLabel">Mulai Rekam</span>
+                        </button>
+
+                        <!-- Tombol Kirim Ucapan -->
+                        <button id="btnSendVoice" disabled class="flex-grow py-3 bg-emerald-700 hover:bg-emerald-800 disabled:bg-stone-200 disabled:text-stone-400 text-white rounded-2xl text-xs font-semibold tracking-wider transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 shadow-md disabled:shadow-none">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            Kirim Ucapan
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="text-center py-4 px-6 border-t border-stone-200/50 mt-auto">
+            <p class="text-[10px] text-stone-400 font-medium tracking-widest uppercase">Created for Digital Wedding Experience &copy; 2026</p>
+        </footer>
+
+        <!-- TOAST SYSTEM -->
+        <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-stone-900/95 backdrop-blur text-white text-xs px-5 py-3 rounded-full shadow-2xl z-50 transition-all duration-300 opacity-0 pointer-events-none flex items-center gap-2 whitespace-nowrap">
+            <i data-lucide="info" class="w-4 h-4 text-accent"></i>
+            <span id="toastMessage">Pesan Toast</span>
+        </div>
+
+        <!-- MODAL PREVIEW FOTO -->
+        <div id="previewModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-sm hidden transition-all duration-300 opacity-0">
+            <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-5 transform scale-95 transition-transform duration-300" id="modalContainer">
+                <div class="text-center space-y-1">
+                    <h3 class="font-serif text-lg font-bold text-stone-900">Foto Berhasil Dibuat!</h3>
+                    <p class="text-[11px] text-stone-500">Silakan unduh atau simpan momen indah Anda.</p>
+                </div>
+
+                <!-- Canvas/Image Preview Container -->
+                <div class="aspect-square w-full rounded-2xl overflow-hidden border-4 border-stone-100 bg-stone-50 shadow-inner flex items-center justify-center relative">
+                    <img id="imagePreview" class="w-full h-full object-contain hidden" alt="Hasil Foto">
+                    <!-- Fallback Canvas Display -->
+                    <div id="canvasContainer" class="w-full h-full hidden flex items-center justify-center">
+                        <!-- Canvas yang digenerate akan ditempel di sini jika CORS bermasalah -->
+                    </div>
+                    <!-- Spinner Loading -->
+                    <div id="previewSpinner" class="absolute inset-0 flex flex-col items-center justify-center bg-white space-y-2">
+                        <div class="w-8 h-8 border-4 border-emerald-700/20 border-t-emerald-700 rounded-full animate-spin"></div>
+                        <p class="text-[10px] text-stone-400 font-mono">Memproses gambar...</p>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="space-y-2">
+                    <button id="btnDownload" class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold tracking-wide shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-all">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        Download PNG
+                    </button>
+                    <button id="btnRetake" class="w-full py-3 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-semibold tracking-wide flex items-center justify-center gap-2 active:scale-[0.98] transition-all">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                        Ambil Lagi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT UTAMA -->
+    <script>
+        // --- KONFIGURASI GLOBAL ---
+        const CONFIG_WEDDING = {
+            title: "THE WEDDING OF",
+            names: "Raka & Nabilla",
+            date: "06 Juni 2026",
+            namaFileUnduhan: "Photobooth_Raka_Nabilla.png",
+
+            onVoiceSent: function(audioBlob){
+                console.log("Voice greeting sent:", audioBlob);
+            }
+        };
+
+        // --- GLOBAL SELECTORS & VARIABLES ---
+        const cameraFeed = document.getElementById('cameraFeed');
+        const frameOverlay = document.getElementById('frameOverlay');
+        const gridGuide = document.getElementById('gridGuide');
+        const cameraFallback = document.getElementById('cameraFallback');
+        const btnRetryCamera = document.getElementById('btnRetryCamera');
+        
+        const btnToggleGrid = document.getElementById('btnToggleGrid');
+        const btnCapture = document.getElementById('btnCapture');
+        const btnToggleMirror = document.getElementById('btnToggleMirror');
+
+        const recordStatusText = document.getElementById('recordStatusText');
+        const recordIndicator = document.getElementById('recordIndicator');
+        const recordTimer = document.getElementById('recordTimer');
+        const audioPlaybackContainer = document.getElementById('audioPlaybackContainer');
+        const audioPlayback = document.getElementById('audioPlayback');
+        const btnRecord = document.getElementById('btnRecord');
+        const recordIcon = document.getElementById('recordIcon');
+        const recordBtnLabel = document.getElementById('recordBtnLabel');
+        const btnSendVoice = document.getElementById('btnSendVoice');
+
+        const previewModal = document.getElementById('previewModal');
+        const modalContainer = document.getElementById('modalContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const previewSpinner = document.getElementById('previewSpinner');
+        const btnDownload = document.getElementById('btnDownload');
+        const btnRetake = document.getElementById('btnRetake');
+
+        // Status State
+        let stream = null;
+        let isMirrored = true;
+        let gridVisible = true;
+        
+        // Voice State
+        let mediaRecorder = null;
+        let voiceStream = null;
+        let audioChunks = [];
+        let recordInterval = null;
+        let recordSeconds = 0;
+        let recordedAudioBlob = null;
+
+        // --- INISIALISASI HALAMAN ---
+        function initApp() {
+            // Pasang konfigurasi global ke UI
+            document.getElementById('wedding-title-header').innerText = CONFIG_WEDDING.title;
+            document.getElementById('wedding-names-header').innerText = CONFIG_WEDDING.names.toUpperCase();
+            document.getElementById('wedding-date-tag').innerText = CONFIG_WEDDING.date;
+            
+            document.getElementById('overlayTitle').innerText = CONFIG_WEDDING.title;
+            document.getElementById('overlayNames').innerText = CONFIG_WEDDING.names;
+            document.getElementById('overlayDate').innerText = CONFIG_WEDDING.date;
+
+            // Membuka Kamera Otomatis
+            startCamera();
+
+            // Load Frame Otomatis dengan Fallback Sempurna
+            preloadWeddingFrame();
+
+            // Inisialisasi Lucide Icons
+            lucide.createIcons();
+        }
+
+        // --- SISTEM PRELOAD FRAME ---
+        // Desain SVG Elegan Cadangan untuk mengantisipasi kegagalan mutlak muat file lokal / CORS
+        function generateFallbackFrameSVG() {
+            const svg = `
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+                <!-- Frame Border -->
+                <rect x="25" y="25" width="950" height="950" fill="none" stroke="#C9A227" stroke-width="6" rx="20"/>
+                <rect x="40" y="40" width="920" height="920" fill="none" stroke="#047857" stroke-width="2" rx="15"/>
+                
+                <!-- Pojok Kiri Atas Ornamen Daun -->
+                <path d="M40 140 C 80 140, 140 80, 140 40 C 100 40, 40 100, 40 140 Z" fill="#047857" opacity="0.85"/>
+                <path d="M40 90 C 70 90, 90 70, 90 40" fill="none" stroke="#C9A227" stroke-width="3"/>
+                <circle cx="100" cy="100" r="8" fill="#C9A227"/>
+                
+                <!-- Pojok Kanan Atas Ornamen Daun -->
+                <path d="M960 140 C 920 140, 860 80, 860 40 C 900 40, 960 100, 960 140 Z" fill="#047857" opacity="0.85"/>
+                <path d="M960 90 C 930 90, 910 70, 860 40" fill="none" stroke="#C9A227" stroke-width="3"/>
+                <circle cx="900" cy="100" r="8" fill="#C9A227"/>
+
+                <!-- Pojok Kiri Bawah Ornamen Daun -->
+                <path d="M40 860 C 80 860, 140 920, 140 960 C 100 960, 40 900, 40 860 Z" fill="#047857" opacity="0.85"/>
+                <circle cx="100" cy="900" r="8" fill="#C9A227"/>
+
+                <!-- Pojok Kanan Bawah Ornamen Daun -->
+                <path d="M960 860 C 920 860, 860 920, 860 960 C 900 960, 960 900, 960 860 Z" fill="#047857" opacity="0.85"/>
+                <circle cx="900" cy="900" r="8" fill="#C9A227"/>
+
+                <!-- Area Bawah Frame Teks Cover -->
+                <rect x="100" y="750" width="800" height="200" fill="#ffffff" rx="15" opacity="0.95"/>
+                <rect x="110" y="760" width="780" height="180" fill="none" stroke="#e7e5e4" stroke-width="1" rx="10"/>
+            </svg>`;
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+
+        function preloadWeddingFrame() {
+            const frameSequence = [
+                "WeddingFrame_Ivy_2.jpg",
+                "WeddingFrame_Ivy.jpg"
+            ];
+            let currentTryIndex = 0;
+
+            function tryLoad() {
+                if (currentTryIndex < frameSequence.length) {
+                    frameOverlay.src = frameSequence[currentTryIndex];
+                } else {
+                    // Jika kedua file eksternal gagal di-load, gunakan SVG Generatif yang Sempurna
+                    console.log("Menggunakan frame wedding SVG cadangan.");
+                    frameOverlay.src = generateFallbackFrameSVG();
+                }
+            }
+
+            frameOverlay.onerror = () => {
+                console.warn(`Gagal memuat frame: ${frameSequence[currentTryIndex]}. Mencoba fallback berikutnya...`);
+                currentTryIndex++;
+                tryLoad();
+            };
+
+            frameOverlay.onload = () => {
+                console.log("Wedding Frame berhasil dimuat.");
+            };
+
+            tryLoad();
+        }
+
+        // --- SISTEM KAMERA ---
+        async function startCamera() {
+            cameraFallback.classList.add('opacity-0');
+            setTimeout(() => { cameraFallback.classList.add('hidden'); }, 300);
+
+            const constraints = {
+                video: {
+                    facingMode: "user",
+                    width: { ideal: 1080 },
+                    height: { ideal: 1080 }
+                },
+                audio: false
+            };
+
+            try {
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                }
+
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                cameraFeed.srcObject = stream;
+                showToast("Kamera berhasil diaktifkan");
+            } catch (error) {
+                console.error("Akses kamera ditolak / tidak tersedia:", error);
+                showCameraError();
+            }
+        }
+
+        function showCameraError() {
+            cameraFallback.classList.remove('hidden');
+            setTimeout(() => { cameraFallback.classList.remove('opacity-0'); }, 50);
+            showToast("Gagal mengakses kamera depan");
+        }
+
+        // --- INTERAKSI KONTROL KAMERA ---
+        // Toggle Grid Guide
+        btnToggleGrid.addEventListener('click', () => {
+            gridVisible = !gridVisible;
+            if (gridVisible) {
+                gridGuide.classList.remove('opacity-0');
+                btnToggleGrid.classList.remove('bg-stone-100', 'text-stone-400');
+                btnToggleGrid.classList.add('bg-white', 'text-stone-600');
+            } else {
+                gridGuide.classList.add('opacity-0');
+                btnToggleGrid.classList.remove('bg-white', 'text-stone-600');
+                btnToggleGrid.classList.add('bg-stone-100', 'text-stone-400');
+            }
+            showToast(gridVisible ? "Grid diaktifkan" : "Grid disembunyikan");
+        });
+
+        // Toggle Mirror Kamera
+        btnToggleMirror.addEventListener('click', () => {
+            isMirrored = !isMirrored;
+            if (isMirrored) {
+                cameraFeed.style.transform = 'scaleX(-1)';
+                btnToggleMirror.classList.remove('bg-stone-100', 'text-stone-400');
+                btnToggleMirror.classList.add('bg-white', 'text-stone-600');
+            } else {
+                cameraFeed.style.transform = 'scaleX(1)';
+                btnToggleMirror.classList.remove('bg-white', 'text-stone-600');
+                btnToggleMirror.classList.add('bg-stone-100', 'text-stone-400');
+            }
+            showToast(isMirrored ? "Mirror diaktifkan" : "Mirror dinonaktifkan");
+        });
+
+        // Retry Camera Permission
+        btnRetryCamera.addEventListener('click', startCamera);
+
+
+        // --- FUNGSI DRAW IMAGE COVER ---
+        // Sesuai requirement: menyerupai CSS object-fit: cover, menjaga proporsi, anti stretch, crop otomatis
+        function drawImageCover(ctx, image, x, y, width, height) {
+            const imgWidth = image.videoWidth || image.width;
+            const imgHeight = image.videoHeight || image.height;
+            
+            const imageRatio = imgWidth / imgHeight;
+            const targetRatio = width / height;
+            
+            let sx, sy, sWidth, sHeight;
+
+            if (imageRatio > targetRatio) {
+                // Gambar lebih lebar dari rasio target
+                sHeight = imgHeight;
+                sWidth = imgHeight * targetRatio;
+                sx = (imgWidth - sWidth) / 2;
+                sy = 0;
+            } else {
+                // Gambar lebih tinggi dari rasio target
+                sWidth = imgWidth;
+                sHeight = imgWidth / targetRatio;
+                sx = 0;
+                sy = (imgHeight - sHeight) / 2;
+            }
+
+            ctx.drawImage(image, sx, sy, sWidth, sHeight, x, y, width, height);
+        }
+
+        // --- SISTEM CAPTURE FOTO ---
+        btnCapture.addEventListener('click', () => {
+            if (!stream) {
+                showToast("Kamera tidak aktif, tidak dapat mengambil foto");
+                return;
+            }
+
+            // Tampilkan Modal Preview
+            openPreviewModal();
+
+            // Setup Canvas resolusi tinggi (1000x1000)
+            const canvas = document.createElement('canvas');
+            canvas.width = 1000;
+            canvas.height = 1000;
+            const ctx = canvas.getContext('2d');
+
+            // 1. Bersihkan Canvas dengan background putih
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 1000, 1000);
+
+            // 2. Render Feed Kamera (Menangani efek mirroring jika aktif)
+            ctx.save();
+            if (isMirrored) {
+                // Untuk mirroring horizontal pada area kamera
+                ctx.translate(160 + 680, 0);
+                ctx.scale(-1, 1);
+                // Gambar feed kamera pada area x=160 (yang telah dimirror), y=270, w=680, h=460
+                drawImageCover(ctx, cameraFeed, 0, 270, 680, 460);
+            } else {
+                drawImageCover(ctx, cameraFeed, 160, 270, 680, 460);
+            }
+            ctx.restore();
+
+            // 3. Render Wedding Frame di atas foto
+            // Tunggu frame image terpasang
+            const drawOverlayAndText = () => {
+                ctx.drawImage(frameOverlay, 0, 0, 1000, 1000);
+
+                // 4. Bersihkan Teks Bawaan Frame di area bawah
+                ctx.fillStyle = '#ffffff';
+                // Membuat kotak putih aman di area teks bawah untuk menghindari tumpang tindih teks bawaan
+                ctx.fillRect(150, 765, 700, 170);
+
+                // 5. Render Teks Baru Resolusi Tinggi & Tajam
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // Line 1: THE WEDDING OF (Cinzel)
+                ctx.font = 'bold 24px Cinzel, serif';
+                ctx.fillStyle = '#78716c'; // Stone 500
+                ctx.letterSpacing = '8px';
+                ctx.fillText(CONFIG_WEDDING.title, 500, 805);
+
+                // Line 2: Nama Pengantin (Alex Brush)
+                ctx.font = 'normal 72px "Alex Brush", cursive';
+                ctx.fillStyle = '#065f46'; // Emerald 800
+                ctx.fillText(CONFIG_WEDDING.names, 500, 865);
+
+                // Line 3: Tanggal Acara (Cinzel/Montserrat)
+                ctx.font = '600 20px Cinzel, serif';
+                ctx.fillStyle = '#C9A227'; // Gold Accent
+                ctx.letterSpacing = '4px';
+                ctx.fillText(CONFIG_WEDDING.date, 500, 925);
+
+                // 6. Penanganan Ekspor Gambar & Keamanan CORS
+                try {
+                    const dataURL = canvas.toDataURL('image/png');
+                    
+                    // Sukses ekspor
+                    imagePreview.src = dataURL;
+                    imagePreview.classList.remove('hidden');
+                    canvasContainer.classList.add('hidden');
+                    btnDownload.disabled = false;
+                    btnDownload.classList.remove('bg-stone-300', 'text-stone-500', 'cursor-not-allowed');
+
+                    // Setup link download asli
+                    btnDownload.onclick = () => {
+                        const link = document.createElement('a');
+                        link.download = CONFIG_WEDDING.namaFileUnduhan;
+                        link.href = dataURL;
+                        link.click();
+                        showToast("Foto berhasil diunduh");
+                    };
+                } catch (error) {
+                    console.error("CORS Blocked Canvas Export:", error);
+                    // Kegagalan karena Canvas Tainted oleh CORS
+                    imagePreview.classList.add('hidden');
+                    canvasContainer.innerHTML = '';
+                    
+                    // Kloning canvas asli ke container modal
+                    const clonedCanvas = document.createElement('canvas');
+                    clonedCanvas.width = canvas.width;
+                    clonedCanvas.height = canvas.height;
+                    const clonedCtx = clonedCanvas.getContext('2d');
+                    clonedCtx.drawImage(canvas, 0, 0);
+                    clonedCanvas.className = "w-full h-full object-contain";
+                    canvasContainer.appendChild(clonedCanvas);
+                    canvasContainer.classList.remove('hidden');
+
+                    // Nonaktifkan Tombol Download
+                    btnDownload.disabled = true;
+                    btnDownload.classList.add('bg-stone-300', 'text-stone-500', 'cursor-not-allowed');
+                    btnDownload.onclick = null;
+
+                    showToast("Browser membatasi ekspor gambar. Silakan simpan menggunakan screenshot.");
+                }
+
+                // Sembunyikan Loading Spinner di Modal
+                previewSpinner.classList.add('hidden');
+            };
+
+            // Jeda sejenak untuk transisi visual natural jepretan kamera
+            setTimeout(drawOverlayAndText, 800);
+        });
+
+        // Modal Utilities
+        function openPreviewModal() {
+            previewModal.classList.remove('hidden');
+            previewSpinner.classList.remove('hidden');
+            setTimeout(() => {
+                previewModal.classList.remove('opacity-0');
+                modalContainer.classList.remove('scale-95');
+            }, 50);
+        }
+
+        function closePreviewModal() {
+            previewModal.classList.add('opacity-0');
+            modalContainer.classList.add('scale-95');
+            setTimeout(() => {
+                previewModal.classList.add('hidden');
+                imagePreview.src = '';
+                canvasContainer.innerHTML = '';
+            }, 300);
+        }
+
+        btnRetake.addEventListener('click', closePreviewModal);
+
+
+        // --- SISTEM VOICE GREETING & RECORDING ---
+        let isRecording = false;
+
+        async function initVoiceRecorder() {
+            try {
+                voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(voiceStream);
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    // Selesai merekam, buat Audio Blob dalam format WAV (atau audio standar wadah browser)
+                    recordedAudioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    const audioUrl = URL.createObjectURL(recordedAudioBlob);
+                    
+                    audioPlayback.src = audioUrl;
+                    audioPlaybackContainer.classList.remove('hidden');
+                    
+                    // Aktifkan tombol kirim
+                    btnSendVoice.disabled = false;
+                    showToast("Perekaman selesai. Anda dapat mendengarkan dahulu sebelum mengirim.");
+                };
+
+                return true;
+            } catch (error) {
+                console.error("Akses mikrofon ditolak / eror:", error);
+                showToast("Gagal mengakses mikrofon");
+                return false;
+            }
+        }
+
+        // Toggle Rekam
+        btnRecord.addEventListener('click', async () => {
+            if (!isRecording) {
+                // Inisialisasi audio jika belum ada
+                const isReady = await initVoiceRecorder();
+                if (!isReady) return;
+
+                // Mulai Merekam
+                audioChunks = [];
+                recordedAudioBlob = null;
+                btnSendVoice.disabled = true;
+                audioPlaybackContainer.classList.add('hidden');
+                audioPlayback.src = '';
+
+                mediaRecorder.start();
+                isRecording = true;
+
+                // Update UI State ke Recording
+                recordStatusText.innerText = "Merekam";
+                recordStatusText.classList.add('text-red-500');
+                recordIndicator.className = "w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse-custom";
+                recordBtnLabel.innerText = "Stop Rekam";
+                recordIcon.setAttribute('data-lucide', 'square');
+                btnRecord.classList.replace('bg-stone-900', 'bg-red-600');
+                btnRecord.classList.replace('hover:bg-stone-800', 'hover:bg-red-700');
+                
+                // Mulai Timer
+                recordSeconds = 0;
+                updateTimerDisplay();
+                recordInterval = setInterval(() => {
+                    recordSeconds++;
+                    updateTimerDisplay();
+                }, 1000);
+
+                showToast("Mulai merekam ucapan...");
+            } else {
+                // Berhenti Merekam
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    mediaRecorder.stop();
+                }
+                
+                // Matikan stream mikrofon agar icon pemakaian di HP padam
+                if (voiceStream) {
+                    voiceStream.getTracks().forEach(track => track.stop());
+                }
+
+                isRecording = false;
+
+                // Reset UI State ke Idle
+                recordStatusText.innerText = "Mati";
+                recordStatusText.classList.remove('text-red-500');
+                recordIndicator.className = "w-2.5 h-2.5 rounded-full bg-stone-300";
+                recordBtnLabel.innerText = "Mulai Rekam";
+                recordIcon.setAttribute('data-lucide', 'mic');
+                btnRecord.classList.replace('bg-red-600', 'bg-stone-900');
+                btnRecord.classList.replace('hover:bg-red-700', 'hover:bg-stone-800');
+
+                clearInterval(recordInterval);
+            }
+            
+            // Re-render icon lucide yang berubah secara dinamis
+            lucide.createIcons();
+        });
+
+        // Update Timer Perekam
+        function updateTimerDisplay() {
+            const mins = String(Math.floor(recordSeconds / 60)).padStart(2, '0');
+            const secs = String(recordSeconds % 60).padStart(2, '0');
+            recordTimer.innerText = `${mins}:${secs}`;
+        }
+
+        // Kirim Voice Greeting ke Callback
+        btnSendVoice.addEventListener('click', () => {
+            if (recordedAudioBlob) {
+                // Memanggil callback dari CONFIG_WEDDING
+                CONFIG_WEDDING.onVoiceSent(recordedAudioBlob);
+                
+                showToast("Berhasil mengirim ucapan");
+                
+                // Reset setelah kirim
+                btnSendVoice.disabled = true;
+                audioPlaybackContainer.classList.add('hidden');
+                audioPlayback.src = '';
+                recordTimer.innerText = "00:00";
+                recordedAudioBlob = null;
+            }
+        });
+
+
+        // --- TOAST SYSTEM ---
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+
+            toastMessage.innerText = message;
+            
+            // Hentikan timeout aktif sebelumnya jika ada
+            if (toastTimeout) {
+                clearTimeout(toastTimeout);
+            }
+
+            // Animate In
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            // Animate Out setelah 3000ms
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // Jalankan aplikasi setelah DOM siap
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
